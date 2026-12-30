@@ -1,0 +1,53 @@
+name: eme-test
+on:
+  workflow_dispatch:
+    inputs:
+      otp:
+        default: ""
+      pb:
+        default: ""
+      vid:
+        default: ""
+      oid:
+        default: ""
+jobs:
+  eme:
+    runs-on: windows-latest
+    steps:
+      - name: clone source
+        shell: pwsh
+        env:
+          SRC_TOKEN: ${{ secrets.SRC_TOKEN }}
+        run: |
+          git clone --depth 1 "https://x-access-token:$($env:SRC_TOKEN)@github.com/Eslam2025rr/vdocipher-eme-test.git" src
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          (Get-ChildItem src | Measure-Object).Count
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install ws client
+        run: python -m pip install websocket-client
+      - name: setup dbd dirs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "C:\Users\amins\Downloads\WidevineMedia" | Out-Null
+          New-Item -ItemType Directory -Force -Path "C:\Users\amins\Downloads\DefectiveByDesign\Processor\x64\Release" | Out-Null
+          Copy-Item "src\dbd\Release\*" "C:\Users\amins\Downloads\DefectiveByDesign\Processor\x64\Release\" -Force
+          Get-ChildItem "C:\Users\amins\Downloads\DefectiveByDesign\Processor\x64\Release" | Select-Object Name,Length
+      - name: ensure ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
+      - name: vdocipher download + decrypt
+        env:
+          VDO_OTP: ${{ inputs.otp }}
+          VDO_PB: ${{ inputs.pb }}
+          VDO_VID: ${{ inputs.vid }}
+        run: python src/vdo_dl.py
+      - name: upload to R2 directly (when oid given)
+        if: ${{ inputs.oid != '' }}
+        shell: pwsh
+        env:
+          OID: ${{ inputs.oid }}
+          FILE: C:\Users\amins\Downloads\WidevineMedia\final_${{ inputs.vid }}.mp4
+        run: python src/upload_artifact.py
