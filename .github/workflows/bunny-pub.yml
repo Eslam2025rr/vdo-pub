@@ -1,0 +1,34 @@
+name: bunny-pub
+on:
+  workflow_dispatch:
+    inputs:
+      said:
+        default: ""
+      lib:
+        default: "236600"
+jobs:
+  bunny:
+    runs-on: windows-latest
+    timeout-minutes: 240
+    steps:
+      - name: clone source
+        shell: pwsh
+        env:
+          SRC_TOKEN: ${{ secrets.SRC_TOKEN }}
+        run: |
+          git -c http.extraheader="AUTHORIZATION: bearer $env:SRC_TOKEN" clone --depth 1 https://github.com/Eslam2025rr/vdocipher-eme-test.git src
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: deps
+        run: python -m pip install pycryptodome
+      - name: ensure ffmpeg
+        shell: pwsh
+        run: |
+          if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg -y }
+      - name: run bunny download
+        env:
+          BUNNY_SAID: ${{ inputs.said }}
+          BUNNY_LIB: ${{ inputs.lib }}
+        run: python src/bunny_dl.py
