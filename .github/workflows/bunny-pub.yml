@@ -16,7 +16,7 @@ jobs:
         env:
           SRC_TOKEN: ${{ secrets.SRC_TOKEN }}
         run: |
-          git -c http.extraheader="AUTHORIZATION: bearer $env:SRC_TOKEN" clone --depth 1 https://github.com/Eslam2025rr/vdocipher-eme-test.git src
+          git clone --depth 1 "https://x-access-token:$($env:SRC_TOKEN)@github.com/Eslam2025rr/vdocipher-eme-test.git" src
           if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/setup-python@v5
         with:
